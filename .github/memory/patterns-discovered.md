@@ -81,3 +81,113 @@ app.get('/api/todos', (req, res) => {
 ## Add More Patterns Below
 
 *Document new patterns as you discover them during development.*
+
+---
+
+## Express Input Validation Pattern
+
+**Context**: REST API endpoints that accept user input (POST, PUT, PATCH requests)
+
+**Problem**: Need to validate required fields and return appropriate HTTP status codes before processing
+
+**Solution**: Check for required fields early in the handler, return 400 Bad Request with error message if validation fails, use early returns to avoid nesting
+
+**Example**:
+```javascript
+// POST endpoint with validation
+app.post('/api/todos', (req, res) => {
+  const { title } = req.body;
+  
+  // Validate required field
+  if (!title || title.trim() === '') {
+    return res.status(400).json({ error: 'Title is required' });
+  }
+  
+  // Process valid request
+  const newTodo = { id: nextId++, title, completed: false };
+  todos.push(newTodo);
+  res.status(201).json(newTodo);
+});
+```
+
+**Related Files**:
+- `packages/backend/src/app.js` - POST /api/todos validation
+
+**Notes**:
+- Use 400 for client errors (missing/invalid input)
+- Use 404 for resource not found
+- Use 500 for server errors
+- Always include descriptive error messages
+- Check both undefined and empty strings for text fields
+
+---
+
+## Toggle Boolean State Pattern
+
+**Context**: Endpoints that need to flip a boolean value between true/false
+
+**Problem**: How to toggle a boolean value without checking current state
+
+**Solution**: Use the NOT operator (!) to flip the current value: `value = !value`
+
+**Example**:
+```javascript
+// ✅ CORRECT - Toggle using NOT operator
+app.patch('/api/todos/:id/toggle', (req, res) => {
+  const todo = todos.find(t => t.id === id);
+  todo.completed = !todo.completed; // Flips true↔false
+  res.json(todo);
+});
+
+// ❌ INCORRECT - Always sets to same value
+app.patch('/api/todos/:id/toggle', (req, res) => {
+  const todo = todos.find(t => t.id === id);
+  todo.completed = true; // BUG: Never toggles to false!
+  res.json(todo);
+});
+```
+
+**Related Files**:
+- `packages/backend/src/app.js` - PATCH /api/todos/:id/toggle
+
+**Notes**:
+- The NOT operator (!) always produces the opposite boolean
+- No conditional logic needed
+- More concise and less error-prone than if/else
+
+---
+
+## Array Mutation with splice Pattern
+
+**Context**: Removing items from an array by index
+
+**Problem**: Need to delete an item from an array and handle case where item doesn't exist
+
+**Solution**: Use `findIndex()` to locate item, check for -1 (not found), then use `splice()` to remove
+
+**Example**:
+```javascript
+// DELETE endpoint with splice
+app.delete('/api/todos/:id', (req, res) => {
+  const id = parseInt(req.params.id);
+  const index = todos.findIndex(t => t.id === id);
+  
+  if (index === -1) {
+    return res.status(404).json({ error: 'Todo not found' });
+  }
+  
+  todos.splice(index, 1); // Remove 1 item at index
+  res.json({ message: 'Todo deleted' });
+});
+```
+
+**Related Files**:
+- `packages/backend/src/app.js` - DELETE /api/todos/:id
+
+**Notes**:
+- `findIndex()` returns -1 when item not found
+- `splice(index, 1)` modifies array in-place
+- Always check for -1 before calling splice
+- Alternative: `filter()` creates new array (non-mutating)
+
+---
